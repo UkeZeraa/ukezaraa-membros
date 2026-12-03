@@ -2,7 +2,7 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { isSupabaseConfigured, supabaseAnonKey, supabaseUrl } from "@/lib/config";
 
-const PROTECTED_PREFIXES = ["/membros", "/admin", "/apoiar/pix"];
+const PROTECTED_PREFIXES = ["/membros", "/admin", "/apoiar/pix", "/bem-vindo"];
 
 function buildCsp(nonce: string) {
   const isDev = process.env.NODE_ENV === "development";

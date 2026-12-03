@@ -1,3 +1,4 @@
+import { redirect } from "next/navigation";
 import { requireViewer } from "@/lib/auth";
 import { dateOnly, TIER_NAMES } from "@/lib/format";
 import { SubNav } from "@/components/sub-nav";
@@ -14,6 +15,8 @@ const TABS = [
 
 export default async function MembersLayout({ children }: { children: React.ReactNode }) {
   const viewer = await requireViewer();
+  // Entrou pelo Google e ainda não escolheu o @: termina o cadastro primeiro.
+  if (viewer.profile.onboarded === false) redirect("/bem-vindo");
   return (
     <div className="pt-8">
       <div className="flex flex-wrap items-end justify-between gap-4 pb-4">

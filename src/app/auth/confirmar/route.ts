@@ -16,9 +16,21 @@ export async function GET(request: NextRequest) {
   const supabase = await createClient();
   let ok = false;
 
+  let oauth = false;
+
+  if (url.searchParams.get("error")) {
+    // o Google (ou outro provedor) voltou com erro ou a pessoa cancelou
+    const dest = request.nextUrl.clone();
+    dest.search = "";
+    dest.pathname = "/entrar";
+    dest.searchParams.set("erro", "google");
+    return NextResponse.redirect(dest);
+  }
+
   if (code) {
     const { error } = await supabase.auth.exchangeCodeForSession(code);
     ok = !error;
+    oauth = ok;
   } else if (tokenHash && type && OTP_TYPES.includes(type)) {
     const { error } = await supabase.auth.verifyOtp({ token_hash: tokenHash, type });
     ok = !error;
@@ -28,6 +40,17 @@ export async function GET(request: NextRequest) {
   dest.search = "";
   if (ok) {
     dest.pathname = type === "recovery" ? "/nova-senha" : next;
+    if (oauth) {
+      // primeira entrada pelo Google: escolher @ e aceitar os termos antes de tudo
+      const { data: userData } = await supabase.auth.getUser();
+      const { data: profile } = userData.user
+        ? await supabase.from("mc_profiles").select("onboarded").eq("id", userData.user.id).maybeSingle()
+        : { data: null };
+      if (profile && profile.onboarded === false) {
+        dest.pathname = "/bem-vindo";
+        dest.searchParams.set("next", next);
+      }
+    }
   } else {
     dest.pathname = "/entrar";
     dest.searchParams.set("erro", "link");

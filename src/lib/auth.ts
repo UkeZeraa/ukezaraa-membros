@@ -11,6 +11,7 @@ export type Profile = {
   instagram: string | null;
   role: "member" | "admin";
   banned: boolean;
+  onboarded: boolean;
   ban_reason: string | null;
   created_at: string;
 };

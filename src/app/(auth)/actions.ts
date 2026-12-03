@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { createClient, createServiceClient } from "@/lib/supabase/server";
 import { env } from "@/lib/env";
-import { audit, clientIp, isDisposableEmail, rateLimit, safeNextPath, verifyTurnstile } from "@/lib/security";
+import { audit, clientIp, isDisposableEmail, publicOrigin, rateLimit, safeNextPath, verifyTurnstile } from "@/lib/security";
 import type { ActionState } from "@/components/form-bits";
 
 const COMMON_PASSWORDS = new Set([
@@ -96,7 +96,7 @@ export async function signUpAction(_prev: ActionState, formData: FormData): Prom
     email: data.email,
     password: data.password,
     options: {
-      emailRedirectTo: `${env.siteUrl}/auth/confirmar?next=/membros`,
+      emailRedirectTo: `${await publicOrigin()}/auth/confirmar?next=/membros`,
       captchaToken: captcha.token,
       data: { username: data.username, instagram: data.instagram, display_name: data.username },
     },
@@ -169,7 +169,7 @@ export async function requestResetAction(_prev: ActionState, formData: FormData)
 
   const supabase = await createClient();
   await supabase.auth.resetPasswordForEmail(parsed.data, {
-    redirectTo: `${env.siteUrl}/auth/confirmar?next=/nova-senha`,
+    redirectTo: `${await publicOrigin()}/auth/confirmar?next=/nova-senha`,
     captchaToken: captcha.token,
   });
   await audit("reset.requested", { meta: { ip } });

@@ -34,9 +34,11 @@ const TIPS: [string, string][] = [
   ["/membros", "Sua base. Novidades da história e o que só apoiadores veem."],
   ["/apoiar", "Planos por Pix, sem renovação automática. Apoiadores leem antes e votam com mais peso."],
   ["/criadores", "Mural de quem já teve ideia usada na história. Seu @ pode ser o próximo."],
-  ["/cadastrar", "Crie sua conta e confirme o e-mail para despertar como Jogador e receber missões."],
   ["/", "Esta é a Encruzilhada. O caminho mais votado vira o próximo episódio."],
 ];
+
+/** Telas de formulário: o Sistema guarda os avisos para depois, para não cobrir o botão. */
+const SILENT = ["/entrar", "/cadastrar", "/recuperar", "/nova-senha", "/bem-vindo", "/auth"];
 
 function tipFor(path: string) {
   return TIPS.find(([p]) => (p === "/" ? path === "/" : path.startsWith(p)))?.[1] ?? null;
@@ -84,7 +86,7 @@ export function SystemHUD({
   initial,
 }: {
   sb: PublicSupabase;
-  user: { username: string; emailConfirmed: boolean } | null;
+  user: { username: string; emailConfirmed: boolean; onboarded: boolean } | null;
   initial: MissionState | null;
 }) {
   const pathname = usePathname();
@@ -104,15 +106,17 @@ export function SystemHUD({
     setQueue((q) => [...q, t]);
   }, []);
 
-  // Um aviso por vez.
+  const silent = SILENT.some((p) => pathname.startsWith(p));
+
+  // Um aviso por vez (e nenhum em cima de formulário de login/cadastro).
   useEffect(() => {
-    if (toast || queue.length === 0) return;
+    if (toast || queue.length === 0 || silent) return;
     const t = setTimeout(() => {
       setToast(queue[0]);
       setQueue((q) => q.slice(1));
     }, 0);
     return () => clearTimeout(t);
-  }, [toast, queue]);
+  }, [toast, queue, silent]);
 
   useEffect(() => {
     if (!toast) return;
@@ -136,6 +140,8 @@ export function SystemHUD({
 
   // Primeira visita, missões do dia e dica da página.
   useEffect(() => {
+    // entrou pelo Google e ainda não escolheu o @: as boas-vindas vêm depois
+    if (user && !user.onboarded) return;
     if (!store.get("sys:welcome")) {
       store.set("sys:welcome", "1");
       if (user) push("Sistema", `Jogador @${user.username} reconhecido. Bem-vindo ao Conselho UkeZaraa.`);

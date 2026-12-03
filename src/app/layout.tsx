@@ -120,7 +120,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
         {isSupabaseConfigured() && (
           <SystemHUD
             sb={publicSupabaseConfig()}
-            user={viewer ? { username: viewer.profile.username, emailConfirmed: viewer.emailConfirmed } : null}
+            user={viewer ? { username: viewer.profile.username, emailConfirmed: viewer.emailConfirmed, onboarded: viewer.profile.onboarded !== false } : null}
             initial={missions}
           />
         )}

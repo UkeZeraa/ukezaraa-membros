@@ -42,6 +42,11 @@ export function publicSupabaseConfig(): { url: string; key: string } {
   return { url: supabaseUrl(), key: supabaseAnonKey() };
 }
 
+/** "Entrar com Google" só aparece depois de ligado no Supabase (GOOGLE_LOGIN=on na Vercel). */
+export function googleLoginEnabled(): boolean {
+  return (process.env.GOOGLE_LOGIN ?? "").trim().toLowerCase() === "on";
+}
+
 export function isSupabaseConfigured(): boolean {
   return /^https?:\/\//.test(supabaseUrl()) && supabaseAnonKey() !== "";
 }
@@ -87,6 +92,12 @@ export function configReport(): ConfigCheck[] {
       ok: first(process.env.TURNSTILE_SECRET_KEY) !== "" || process.env.CAPTCHA_MODE === "supabase",
       required: isProd,
       help: "Cloudflare → Turnstile → Secret Key (dispensável com CAPTCHA_MODE=supabase)",
+    },
+    {
+      name: "GOOGLE_LOGIN",
+      ok: googleLoginEnabled(),
+      required: false,
+      help: "Coloque on depois de ligar o Google em Supabase → Authentication → Providers. Mostra o botão Entrar com Google.",
     },
     {
       name: "MERCADOPAGO_ACCESS_TOKEN",

@@ -2,6 +2,7 @@ import "server-only";
 import { headers } from "next/headers";
 import { createServiceClient } from "@/lib/supabase/server";
 import { env } from "@/lib/env";
+import { siteUrl } from "@/lib/config";
 
 /** IP de quem fez a requisição (a Vercel/Cloudflare preenchem esses cabeçalhos). */
 export async function clientIp(): Promise<string> {
@@ -98,4 +99,20 @@ export function safeNextPath(next: unknown, fallback = "/membros"): string {
   if (typeof next !== "string") return fallback;
   if (!next.startsWith("/") || next.startsWith("//") || next.startsWith("/\\")) return fallback;
   return next;
+}
+
+/**
+ * Endereço público do site para links enviados por e-mail.
+ * Usa NEXT_PUBLIC_SITE_URL; se não existir, o domínio pelo qual a pessoa está
+ * acessando (nunca "localhost" em produção, que quebra o link no celular).
+ */
+export async function publicOrigin(): Promise<string> {
+  if ((process.env.NEXT_PUBLIC_SITE_URL ?? "").trim()) return siteUrl();
+  const h = await headers();
+  const host = (h.get("x-forwarded-host") ?? h.get("host") ?? "").split(",")[0].trim();
+  if (/^[a-z0-9.-]+(:\d+)?$/i.test(host)) {
+    const local = /^(localhost|127\.0\.0\.1)(:\d+)?$/.test(host);
+    return `${local ? "http" : "https"}://${host}`;
+  }
+  return siteUrl();
 }
