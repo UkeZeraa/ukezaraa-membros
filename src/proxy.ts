@@ -11,16 +11,16 @@ function buildCsp(nonce: string) {
   const realtime = supabase.replace(/^http/, "ws");
   return [
     "default-src 'self'",
-    `script-src 'self' 'nonce-${nonce}' 'strict-dynamic' https://challenges.cloudflare.com${isDev ? " 'unsafe-eval'" : ""}`,
-    "style-src 'self' 'unsafe-inline'",
+    `script-src 'self' 'nonce-${nonce}' 'strict-dynamic' https://challenges.cloudflare.com https://accounts.google.com${isDev ? " 'unsafe-eval'" : ""}`,
+    "style-src 'self' 'unsafe-inline' https://accounts.google.com",
     "img-src 'self' data: blob: https:",
     "font-src 'self'",
-    `connect-src 'self' ${supabase} ${realtime} https://challenges.cloudflare.com`,
-    "frame-src https://challenges.cloudflare.com https://www.youtube-nocookie.com https://www.youtube.com https://player.vimeo.com https://drive.google.com https://www.instagram.com",
+    `connect-src 'self' ${supabase} ${realtime} https://challenges.cloudflare.com https://accounts.google.com`,
+    "frame-src https://challenges.cloudflare.com https://www.youtube-nocookie.com https://www.youtube.com https://player.vimeo.com https://drive.google.com https://www.instagram.com https://accounts.google.com",
     "media-src 'self' https:",
     "object-src 'none'",
     "base-uri 'self'",
-    "form-action 'self'",
+    "form-action 'self' https://www.mercadopago.com.br",
     "frame-ancestors 'none'",
     "upgrade-insecure-requests",
   ].join("; ");
@@ -32,7 +32,8 @@ function applySecurityHeaders(response: NextResponse, csp: string) {
   response.headers.set("X-Content-Type-Options", "nosniff");
   response.headers.set("Referrer-Policy", "strict-origin-when-cross-origin");
   response.headers.set("Permissions-Policy", "camera=(), microphone=(), geolocation=(), payment=()");
-  response.headers.set("Cross-Origin-Opener-Policy", "same-origin");
+  // "allow-popups": a janela "Fazer login com o Google" precisa conversar com o site.
+  response.headers.set("Cross-Origin-Opener-Policy", "same-origin-allow-popups");
   response.headers.set("Strict-Transport-Security", "max-age=63072000; includeSubDomains; preload");
   return response;
 }
@@ -120,7 +121,8 @@ export async function proxy(request: NextRequest) {
 export const config = {
   matcher: [
     {
-      source: "/((?!_next/static|_next/image|favicon.ico|.*\\.(?:png|jpg|jpeg|svg|webp|ico|woff2?)$).*)",
+      // /zumbi/ é o jogo (arquivos estáticos com CSP própria no next.config.ts)
+      source: "/((?!_next/static|_next/image|favicon.ico|zumbi/|.*\\.(?:png|jpg|jpeg|svg|webp|ico|woff2?)$).*)",
       missing: [{ type: "header", key: "next-router-prefetch" }],
     },
   ],

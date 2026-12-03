@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { safeNextPath } from "@/lib/security";
-import { googleLoginEnabled, publicSupabaseConfig } from "@/lib/config";
+import { googleClientId, googleLoginEnabled, publicSupabaseConfig } from "@/lib/config";
+import { GoogleIdButton } from "@/components/google-id-button";
 import { GoogleButton, OrDivider } from "@/components/google-button";
 import { SignInForm } from "../forms";
 
@@ -23,7 +24,11 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ n
       )}
       {googleLoginEnabled() && (
         <>
-          <GoogleButton sb={publicSupabaseConfig()} next={next} />
+          {googleClientId() ? (
+            <GoogleIdButton sb={publicSupabaseConfig()} clientId={googleClientId()} next={next} />
+          ) : (
+            <GoogleButton sb={publicSupabaseConfig()} next={next} />
+          )}
           <OrDivider />
         </>
       )}

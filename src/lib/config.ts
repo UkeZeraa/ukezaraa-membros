@@ -42,9 +42,18 @@ export function publicSupabaseConfig(): { url: string; key: string } {
   return { url: supabaseUrl(), key: supabaseAnonKey() };
 }
 
-/** "Entrar com Google" só aparece depois de ligado no Supabase (GOOGLE_LOGIN=on na Vercel). */
+/**
+ * ID do cliente OAuth do Google (é público por natureza). Com ele, o login usa o botão
+ * oficial do Google dentro do site: a janela mostra o endereço do site, não o do Supabase.
+ */
+export function googleClientId(): string {
+  const id = first(process.env.GOOGLE_CLIENT_ID, process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID);
+  return /^[\w.-]+\.apps\.googleusercontent\.com$/.test(id) ? id : "";
+}
+
+/** "Entrar com Google" aparece com GOOGLE_CLIENT_ID (recomendado) ou GOOGLE_LOGIN=on (pelo Supabase). */
 export function googleLoginEnabled(): boolean {
-  return (process.env.GOOGLE_LOGIN ?? "").trim().toLowerCase() === "on";
+  return googleClientId() !== "" || (process.env.GOOGLE_LOGIN ?? "").trim().toLowerCase() === "on";
 }
 
 export function isSupabaseConfigured(): boolean {
@@ -94,10 +103,10 @@ export function configReport(): ConfigCheck[] {
       help: "Cloudflare → Turnstile → Secret Key (dispensável com CAPTCHA_MODE=supabase)",
     },
     {
-      name: "GOOGLE_LOGIN",
-      ok: googleLoginEnabled(),
+      name: "GOOGLE_CLIENT_ID",
+      ok: googleClientId() !== "",
       required: false,
-      help: "Coloque on depois de ligar o Google em Supabase → Authentication → Providers. Mostra o botão Entrar com Google.",
+      help: "Google Cloud → Credenciais → ID do cliente OAuth (termina em .apps.googleusercontent.com). Liga o botão Fazer login com o Google.",
     },
     {
       name: "MERCADOPAGO_ACCESS_TOKEN",

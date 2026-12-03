@@ -4,16 +4,21 @@ import { publicSupabaseConfig } from "@/lib/config";
 import { createClient } from "@/lib/supabase/server";
 import { timeOnly } from "@/lib/format";
 import { QuizLobbyActions } from "./lobby-actions";
+import { RankingSemana } from "./zumbi/ranking-zumbi";
+import { requireViewer } from "@/lib/auth";
+import { COMPRAR_URL, JOGO_URL, MOEDA } from "@/lib/zumbi";
 
 export const metadata: Metadata = { title: "Jogos", robots: { index: false } };
 
 type OpenRoom = { code: string; host: string; status: "lobby" | "playing"; players: number; created_at: string };
 
 export default async function Page() {
+  const viewer = await requireViewer("/membros/jogos");
   const supabase = await createClient();
-  const [{ data: rooms }, { data: word }] = await Promise.all([
+  const [{ data: rooms }, { data: word }, { data: carteira }] = await Promise.all([
     supabase.rpc("mc_quiz_rooms"),
     supabase.rpc("mc_word_state"),
+    supabase.from("zz_wallets").select("cerebros").eq("user_id", viewer.id).maybeSingle(),
   ]);
   const open = (rooms as OpenRoom[] | null) ?? [];
   const wordDone = Boolean((word as { finished?: boolean } | null)?.finished);
@@ -28,6 +33,34 @@ export default async function Page() {
           Roteiro, a sala onde os próximos arcos são discutidos. Até 90 pontos de jogo por dia.
         </p>
       </header>
+
+      <section aria-labelledby="zumbi" className="frame relative overflow-hidden p-6 md:p-10" data-reveal="slam">
+        <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
+          <div>
+            <p className="kicker"><span className="text-fome">● novo</span> 3D · PC e celular</p>
+            <h2 id="zumbi" className="mt-3 text-5xl font-extrabold uppercase md:text-6xl">Apocalipse Z</h2>
+            <p className="mt-3 max-w-md text-nevoa">
+              Entre na raid, sobreviva às hordas, derrote os chefes e chegue ao helicóptero com o loot. Suba em carros, fuja do
+              cutelo do Açougueiro e cuidado com os urubus. Seu poder entra no ranking do Conselho.
+            </p>
+            <div className="mt-6 flex flex-wrap gap-3">
+              {/* arquivo estático: <a> comum, não Link */}
+              <a href={JOGO_URL} className="btn btn-primary no-underline">▶ Jogar agora</a>
+              <Link href={COMPRAR_URL} className="btn btn-ghost no-underline">
+                {MOEDA.icone} {(carteira?.cerebros ?? 0).toLocaleString("pt-BR")} {MOEDA.nome}
+              </Link>
+            </div>
+            <p className="mt-4 font-mono text-xs uppercase text-nevoa">
+              {MOEDA.nome} compram roupas, capacetes, luvas e mochilas. Relíquias só caem dos chefes (0,6%).
+            </p>
+          </div>
+          <div>
+            <h3 className="kicker">📅 Temporada da semana · zera segunda</h3>
+            <RankingSemana limite={5} eu={viewer.profile.username} />
+            <Link href="/membros/ranking#zumbi" className="mt-3 inline-block text-sm">Ver o ranking completo →</Link>
+          </div>
+        </div>
+      </section>
 
       <section aria-labelledby="arena" className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
         <div className="frame relative overflow-hidden p-6 md:p-8" data-reveal="slam">

@@ -3,6 +3,8 @@ import Link from "next/link";
 import { requireViewer } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { dateTime, LEVELS, POINT_SOURCE_LABEL } from "@/lib/format";
+import { RankingSemana, RankingZumbi } from "../jogos/zumbi/ranking-zumbi";
+import { JOGO_URL } from "@/lib/zumbi";
 
 export const metadata: Metadata = { title: "Ranking de influência", robots: { index: false } };
 
@@ -121,6 +123,32 @@ export default async function Page() {
           </div>
         </section>
       </div>
+
+      <section id="zumbi" aria-labelledby="zumbi-titulo" className="scroll-mt-24">
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <h2 id="zumbi-titulo" className="text-2xl font-bold">Apocalipse Z · Ranking de poder</h2>
+            <p className="mt-2 max-w-[60ch] text-sm text-nevoa">
+              Poder = nível, melhores armas, abates, extrações, chefes derrotados, recorde na Sobrevivência e conquistas.
+              Só contam raids conferidas pelo servidor.
+            </p>
+          </div>
+          <a href={JOGO_URL} className="btn btn-primary no-underline">▶ Jogar</a>
+        </div>
+        <div className="mt-6 grid gap-12 lg:grid-cols-2">
+          <div>
+            <h3 className="text-xl font-bold">📅 Temporada da semana</h3>
+            <p className="mt-1 text-sm text-nevoa">
+              Zera toda segunda às 00:00. Pontos = abates × 0,3 + extrações × 25 + chefes × 80 + maior onda na Sobrevivência × 10.
+            </p>
+            <RankingSemana limite={20} eu={viewer.profile.username} />
+          </div>
+          <div>
+            <h3 className="text-xl font-bold">⚡ Poder (geral)</h3>
+            <RankingZumbi limite={50} eu={viewer.profile.username} />
+          </div>
+        </div>
+      </section>
     </div>
   );
 }

@@ -1,0 +1,259 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#120808">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Apocalipse Z — Raids</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{ "imports": { "three": "./lib/three.module.min.js", "three/addons/": "./lib/jsm/" } }</script>
+</head>
+<body>
+
+<!-- ===================== BASE / LOBBY ===================== -->
+<div id="lobby">
+  <div id="fundo"><div class="lua"></div><div id="skyline"></div><div class="nevoa n1"></div><div class="nevoa n2"></div><div id="brasas"></div><div class="scan"></div></div>
+  <header>
+    <div class="logo"><span class="bio">☣</span><span class="nome">APOCALIPSE<b>Z</b></span><small>RAIDS · SOBREVIVA À HORDA</small></div>
+    <div class="carteiras">
+      <span class="carteira" id="grana" title="Grana do jogo (ganha nas raids)">$0</span>
+      <button class="carteira cerebros" id="carteiraCerebros" title="Cérebros: créditos comprados com dinheiro de verdade">🧠 <span id="cerebros">–</span></button>
+      <span id="conta" class="conta"></span>
+    </div>
+  </header>
+  <nav id="abas">
+    <button data-aba="raid" class="on jogar">▶ Jogar</button>
+    <button data-aba="equip">Armas</button>
+    <button data-aba="visual">Visual</button>
+    <button data-aba="arsenal">Arsenal</button>
+    <button data-aba="loja">Loja</button>
+    <button data-aba="pericias">Perícias</button>
+    <button data-aba="missoes">Missões</button>
+    <button data-aba="ranking">🏆 Ranking</button>
+    <button data-aba="bestiario">Bestiário</button>
+  </nav>
+
+  <main>
+    <!-- EQUIPAMENTO -->
+    <section id="aba-equip" class="aba">
+      <div class="col slots" id="slots"></div>
+      <div class="col vitrine">
+        <canvas id="preview"></canvas>
+        <div id="vitrineInfo"></div>
+      </div>
+      <div class="col escolha">
+        <h3 id="escolhaTitulo">Escolha</h3>
+        <div id="escolhaLista" class="lista"></div>
+      </div>
+    </section>
+
+    <!-- ARSENAL -->
+    <section id="aba-arsenal" class="aba">
+      <div class="filtros" id="filtros"></div>
+      <div id="arsenalGrade" class="grade"></div>
+    </section>
+
+    <!-- LOJA -->
+    <section id="aba-loja" class="aba">
+      <h3>Caixas de armas</h3>
+      <div id="caixas" class="linha"></div>
+      <h3>Oficina de acessórios</h3>
+      <div id="oficina" class="linha"></div>
+      <h3>Suprimentos</h3>
+      <div id="suprimentos" class="linha"></div>
+      <h3>Coletes</h3>
+      <div id="coletes" class="linha"></div>
+      <h3>Camuflagens</h3>
+      <div id="camos" class="linha"></div>
+    </section>
+
+    <!-- PERÍCIAS -->
+    <section id="aba-pericias" class="aba">
+      <div id="nivelBox"></div>
+      <div id="periciasGrade" class="grade largas"></div>
+    </section>
+
+    <!-- MISSÕES -->
+    <section id="aba-missoes" class="aba">
+      <h3>Contratos</h3>
+      <p class="sub">Complete os contratos durante as raids e resgate a recompensa. Um novo contrato aparece no lugar.</p>
+      <div id="missoesLista" class="linha"></div>
+      <h3 style="margin-top:18px">Conquistas</h3>
+      <p class="sub" id="conqResumo"></p>
+      <div id="conquistasLista" class="conqGrade"></div>
+    </section>
+
+    <!-- BESTIÁRIO -->
+    <section id="aba-bestiario" class="aba">
+      <h3>Infectados</h3>
+      <div id="bestZumbis" class="grade largas"></div>
+      <h3>Chefes</h3>
+      <div id="bestChefes" class="grade largas"></div>
+    </section>
+
+    <!-- JOGAR (tela inicial) -->
+    <section id="aba-raid" class="aba on">
+      <div class="jogarBoneco">
+        <canvas id="bonecoJogar"></canvas>
+        <div id="jogadorInfo" class="jogadorInfo"></div>
+      </div>
+      <div class="jogarPainel">
+        <div class="passo"><span class="num">1</span><b>Modo</b></div>
+        <div class="modos" id="modos"></div>
+        <div class="passo"><span class="num">2</span><b>Zona</b> <small id="zonaDica"></small></div>
+        <div id="zonas" class="zonasMini"></div>
+        <div class="passo"><span class="num">3</span><b>Equipamento</b> <button class="link" data-ir="equip">trocar armas</button></div>
+        <div id="resumoLoadout"></div>
+        <button id="btnIniciar" class="btn grande iniciar">▶ INICIAR RAID</button>
+        <div id="resumoRecompensa" class="resumoRecompensa"></div>
+        <details class="avancado">
+          <summary>Modificadores (opcional: mais difícil, mais recompensa)</summary>
+          <div id="mods" class="linha"></div>
+        </details>
+        <details class="avancado">
+          <summary>Como jogar · controles e opções</summary>
+          <div class="controles">
+            <b>Objetivo:</b> sobreviva às ondas, pegue o loot e vá ao <b>heliponto</b> (feixe de luz) para extrair. Se morrer, perde o que achou.<br>
+            <b>PC:</b> WASD mover · Mouse mirar · Clique atirar · Botão direito mirar · Shift correr · Espaço pular/<b>subir em carros</b> ·
+            V facão · C esquiva · T torreta · R recarregar · Q/1/2 trocar arma · G granada · X molotov · Z mina · B isca · N granada criogênica · J drone · F kit médico · E interagir · Y inspecionar · Esc pausa<br>
+            <b>Celular:</b> lado esquerdo anda · arraste no direito para olhar · 🔥 atira · ⤒ pula/sobe · 🔪 facão · » esquiva · ⚙ torreta · botão de gadget usa e ↻ troca. Jogue com o celular deitado.
+          </div>
+          <div class="opcoes" data-opcoes></div>
+          <div id="estatisticas"></div>
+          <button id="btnReset" class="btn mini perigo">Apagar progresso</button>
+        </details>
+      </div>
+    </section>
+
+    <!-- VISUAL (cosméticos) -->
+    <section id="aba-visual" class="aba">
+      <div class="col slots" id="cosSlots"></div>
+      <div class="col vitrine">
+        <canvas id="bonecoVisual"></canvas>
+        <div id="cosInfo"></div>
+      </div>
+      <div class="col escolha">
+        <h3 id="cosTitulo">Itens</h3>
+        <div id="cosLista" class="lista"></div>
+      </div>
+    </section>
+
+    <!-- RANKING -->
+    <section id="aba-ranking" class="aba">
+      <div id="rankTopo"></div>
+      <div id="rankLista"></div>
+    </section>
+  </main>
+</div>
+
+<!-- caixa abrindo -->
+<div id="roleta" class="overlay">
+  <div class="roletaJanela"><div id="roletaFita"></div><div class="roletaSeta"></div></div>
+  <div id="roletaPremio"></div>
+  <button id="roletaOk" class="btn">Pegar</button>
+</div>
+
+<!-- resultado da raid: câmera sobe mostrando o personagem e o que ele ganhou -->
+<div id="resultado">
+  <canvas id="fimCena"></canvas>
+  <div class="fimPainel">
+    <h1 id="resTitulo">EXTRAÍDO</h1>
+    <div id="resResumo" class="fimResumo"></div>
+    <div class="fimBloco">
+      <div class="fimLinha"><span>Nível <b id="fimNivel">1</b></span><span id="fimXpTxt"></span></div>
+      <div class="fimXp"><i id="fimXp"></i></div>
+    </div>
+    <div class="fimBloco">
+      <div class="fimLinha"><span>Saldo</span><b id="fimSaldo" class="fimSaldo">$0</b></div>
+      <div id="fimGanho" class="fimGanho"></div>
+    </div>
+    <div class="fimBloco">
+      <div class="fimLinha"><span>Inventário</span><span id="fimInvTxt"></span></div>
+      <div id="resArmas" class="fimArmas"></div>
+    </div>
+    <div id="resInfo" class="fimInfo"></div>
+    <button id="resOk" class="btn grande">Pular ▸</button>
+  </div>
+</div>
+
+<!-- ===================== RAID ===================== -->
+<div id="raid">
+  <canvas id="jogo"></canvas>
+  <div id="luneta"></div>
+  <div id="vinheta"></div>
+  <div id="danoNums"></div>
+  <div id="mira"><i></i><i></i><i></i><i></i><b></b></div>
+  <div id="dirDano"></div>
+  <div id="hitmarker"></div>
+
+  <div id="hudTopo">
+    <div id="hudOnda">Onda 1</div>
+    <div id="hudVivos"></div>
+  </div>
+  <div id="bossBar"><span id="bossNome">CHEFE</span><div><i id="bossFill"></i></div><div class="arm"><i id="bossArm"></i></div></div>
+  <div id="anuncio"></div>
+  <div id="hudObj"></div>
+  <div id="hudEvento"></div>
+  <div id="hudInter"></div>
+  <div id="hudCanal"><span>ATIVANDO...</span><div><i id="hudCanalFill"></i></div></div>
+  <div id="hudDir">
+    <canvas id="minimapa"></canvas>
+    <div id="hudGrana">$0</div>
+    <div id="feed"></div>
+  </div>
+  <div id="hudVida">
+    <div class="barra arm"><i id="armFill"></i><span id="armTxt"></span></div>
+    <div class="barra hp"><i id="hpFill"></i><span id="hpTxt">100</span></div>
+    <div id="hudItens"></div>
+  </div>
+  <div id="hudArmaBox">
+    <div id="hudArma"></div>
+    <div id="hudMun"></div>
+    <div id="hudRec"><i id="hudRecFill"></i></div>
+  </div>
+  <div id="hudExt"><span>EXTRAINDO...</span><div><i id="hudExtFill"></i></div></div>
+
+  <div id="toque">
+    <div id="joyBase"><div id="joyPino"></div></div>
+    <button class="tb pausa" data-acao="pausa">II</button>
+    <button class="tb atirar" data-acao="atirar">🔥</button>
+    <button class="tb atirar2" data-acao="atirar">🔥</button>
+    <button class="tb mirar" data-acao="mirar">◎</button>
+    <button class="tb recarregar" data-acao="recarregar">R</button>
+    <button class="tb trocar" data-acao="trocar">⇄</button>
+    <button class="tb granada" id="btnGranada" data-acao="granada">💣<span>0</span></button>
+    <button class="tb kit" id="btnKit" data-acao="kit">✚<span>0</span></button>
+    <button class="tb pular" data-acao="pular">⤒</button>
+    <button class="tb facao" id="btnFacao" data-acao="facao">🔪</button>
+    <button class="tb esquiva" id="btnEsquiva" data-acao="esquiva">»</button>
+    <button class="tb torreta" id="btnTorreta" data-acao="torreta">⚙<span>0</span></button>
+    <button class="tb interagir" id="btnInteragir" data-acao="interagir">✋</button>
+    <button class="tb gadget" id="btnGadget" data-acao="gadget">🔥<span>0</span></button>
+    <button class="tb trocaGadget" data-acao="trocarGadget">↻</button>
+  </div>
+
+  <div id="cartas"><h2>ESCOLHA UMA MELHORIA</h2><p>Vale até o fim desta raid</p><div id="cartasLista"></div></div>
+  <div id="pausa" class="overlay">
+    <div class="painel">
+      <h1>PAUSA</h1>
+      <button id="btnContinuar" class="btn grande">Continuar</button>
+      <div class="opcoes" data-opcoes></div>
+      <button id="btnSom" class="btn">Som: ligado</button>
+      <button id="btnAbandonar" class="btn perigo">Abandonar raid (perde o loot)</button>
+    </div>
+  </div>
+  <div id="gire">Gire o celular para jogar deitado ↻</div>
+</div>
+
+<div id="carregando"><div class="logo"><span class="bio">☣</span><span class="nome">APOCALIPSE<b>Z</b></span></div><div class="barraCarga"><i></i></div><p>Preparando o apocalipse...</p></div>
+<script type="module" src="js/lobby.js"></script>
+</body>
+</html>

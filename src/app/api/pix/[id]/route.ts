@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createClient, createServiceClient } from "@/lib/supabase/server";
-import { syncProviderPayment } from "@/lib/payments";
+import { syncByReference, syncProviderPayment } from "@/lib/payments";
 import { rateLimit } from "@/lib/security";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -21,7 +21,7 @@ export async function GET(_req: NextRequest, ctx: { params: Promise<{ id: string
   // RLS garante que só o dono enxerga o pagamento.
   const { data: payment } = await supabase
     .from("mc_payments")
-    .select("id, status, provider_payment_id, expires_at, created_at")
+    .select("id, status, provider_payment_id, expires_at, created_at, method")
     .eq("id", id)
     .maybeSingle();
   if (!payment) return NextResponse.json({ error: "não encontrado" }, { status: 404 });
@@ -29,7 +29,11 @@ export async function GET(_req: NextRequest, ctx: { params: Promise<{ id: string
   let status: string = payment.status;
 
   // Plano B caso o webhook atrase: confere direto no Mercado Pago, no máximo a cada 10s.
-  if (status === "pending" && payment.provider_payment_id && (await rateLimit(`pixsync:${payment.id}`, 1, 10))) {
+  if (status === "pending" && payment.method === "card" && (await rateLimit(`pixsync:${payment.id}`, 1, 10))) {
+    // cartão: pode ter várias tentativas; procura pela nossa referência
+    const synced = await syncByReference(payment.id);
+    if (synced !== "pending") status = synced;
+  } else if (status === "pending" && payment.provider_payment_id && (await rateLimit(`pixsync:${payment.id}`, 1, 10))) {
     const synced = await syncProviderPayment(payment.provider_payment_id);
     if (synced !== "unknown") status = synced;
   }
