@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // o jogo Apocalipse Z (JavaScript puro, mantido no repositório do jogo)
+    "public/zumbi/**",
   ]),
 ]);
 

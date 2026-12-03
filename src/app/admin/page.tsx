@@ -9,7 +9,7 @@ export default async function Page() {
     db.rpc("mc_public_stats"),
     db.from("mc_payments").select("amount_cents").eq("status", "approved").gte("paid_at", since),
     db.from("mc_ideas").select("id", { count: "exact", head: true }).in("status", ["enviada", "em_analise"]),
-    db.from("mc_payments").select("id, user_id, plan_id, amount_cents, status, created_at").order("created_at", { ascending: false }).limit(15),
+    db.from("mc_payments").select("id, user_id, plan_id, pack_id, method, amount_cents, status, created_at").order("created_at", { ascending: false }).limit(15),
     db.from("mc_audit_log").select("id, action, target, ip, created_at").order("created_at", { ascending: false }).limit(25),
   ]);
   const s = (Array.isArray(stats) ? stats[0] : stats) as { members: number; supporters: number } | undefined;
@@ -52,7 +52,7 @@ export default async function Page() {
               <tr key={p.id}>
                 <td className="py-2">{dateTime(p.created_at)}</td>
                 <td>@{nameOf.get(p.user_id) ?? "?"}</td>
-                <td>{p.plan_id}</td>
+                <td>{p.plan_id ?? `🧠 ${p.pack_id} (${p.method})`}</td>
                 <td>{brl(p.amount_cents)}</td>
                 <td>{p.status}</td>
               </tr>

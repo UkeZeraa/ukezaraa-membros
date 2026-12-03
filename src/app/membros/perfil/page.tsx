@@ -22,7 +22,7 @@ export default async function Page() {
   const supabase = await createClient();
   const { data: payments } = await supabase
     .from("mc_payments")
-    .select("id, plan_id, amount_cents, status, created_at, paid_at")
+    .select("id, plan_id, pack_id, amount_cents, status, created_at, paid_at")
     .order("created_at", { ascending: false })
     .limit(20);
 
@@ -59,7 +59,7 @@ export default async function Page() {
               {payments.map((p) => (
                 <tr key={p.id}>
                   <td className="py-2">{dateOnly(p.created_at)}</td>
-                  <td className="py-2 capitalize">{p.plan_id}</td>
+                  <td className="py-2 capitalize">{p.plan_id ?? `Cérebros · ${p.pack_id}`}</td>
                   <td className="py-2">{brl(p.amount_cents)}</td>
                   <td className="py-2">
                     {p.status === "pending" ? <Link href={`/apoiar/pix/${p.id}`}>{PAY_STATUS[p.status]}</Link> : PAY_STATUS[p.status] ?? p.status}

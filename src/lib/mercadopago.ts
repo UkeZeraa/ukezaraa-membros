@@ -59,6 +59,67 @@ export async function createPixPayment(input: {
   return (await res.json()) as MpPayment;
 }
 
+/**
+ * Cobrança por cartão (Checkout Pro): o Mercado Pago mostra a página de pagamento
+ * dele, então o número do cartão nunca passa pelo nosso site. Devolve o link.
+ */
+export async function createCardCheckout(input: {
+  paymentId: string;
+  amountCents: number;
+  title: string;
+  payerEmail: string;
+  returnPath: string;
+  expiresAt: Date;
+}): Promise<{ id: string; init_point: string }> {
+  const back = `${env.siteUrl}${input.returnPath}`;
+  const res = await fetch(`${API}/checkout/preferences`, {
+    method: "POST",
+    cache: "no-store",
+    headers: {
+      Authorization: `Bearer ${env.mercadoPagoAccessToken}`,
+      "Content-Type": "application/json",
+      "X-Idempotency-Key": input.paymentId,
+    },
+    body: JSON.stringify({
+      items: [{ id: input.paymentId, title: input.title, quantity: 1, unit_price: input.amountCents / 100, currency_id: "BRL" }],
+      payer: { email: input.payerEmail },
+      external_reference: input.paymentId,
+      notification_url: `${env.siteUrl}/api/webhooks/mercadopago`,
+      back_urls: { success: back, pending: back, failure: back },
+      auto_return: "approved",
+      // só cartão (crédito/débito), à vista: o Pix tem botão próprio
+      payment_methods: {
+        excluded_payment_types: [{ id: "ticket" }, { id: "bank_transfer" }, { id: "atm" }],
+        installments: 1,
+      },
+      statement_descriptor: "UKEZARAA",
+      expires: true,
+      expiration_date_to: mpDate(input.expiresAt),
+    }),
+  });
+  if (!res.ok) {
+    const text = await res.text();
+    throw new Error(`Mercado Pago recusou o checkout (${res.status}): ${text.slice(0, 300)}`);
+  }
+  const json = (await res.json()) as { id: string; init_point: string };
+  if (!json.init_point?.startsWith("https://")) throw new Error("Mercado Pago não devolveu o link do checkout");
+  return json;
+}
+
+/** Pagamentos feitos para uma referência nossa (o mais recente primeiro). */
+export async function searchPaymentsByReference(reference: string): Promise<MpPayment[]> {
+  if (!/^[0-9a-f-]{36}$/i.test(reference)) return [];
+  try {
+    const url = `${API}/v1/payments/search?sort=date_created&criteria=desc&external_reference=${encodeURIComponent(reference)}`;
+    const res = await fetch(url, { cache: "no-store", headers: { Authorization: `Bearer ${env.mercadoPagoAccessToken}` } });
+    if (!res.ok) return [];
+    const json = (await res.json()) as { results?: MpPayment[] };
+    return json.results ?? [];
+  } catch {
+    return [];
+  }
+}
+
 export async function getPayment(id: string): Promise<MpPayment | null> {
   if (!/^\d{1,20}$/.test(id)) return null;
   try {
