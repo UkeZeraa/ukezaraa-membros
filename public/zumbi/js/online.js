@@ -18,7 +18,7 @@ export const online = {
 async function chamar(caminho, opcoes = {}) {
   if (location.protocol === 'file:') return null;
   try {
-    const r = await fetch(API + caminho, {
+    const r = await fetch(caminho.startsWith('/api/') ? caminho : API + caminho, {
       credentials: 'same-origin',
       cache: 'no-store',
       headers: opcoes.body ? { 'Content-Type': 'application/json' } : undefined,
@@ -101,6 +101,24 @@ export async function comprarCosmetico(id) {
     online.cosmeticos = r.cosmeticos;
   }
   return r;
+}
+
+/** Pacotes de Cérebros à venda (nome, total, preço já formatado). */
+export async function pacotesCerebros() {
+  const r = await chamar('/cerebros');
+  return r && Array.isArray(r.pacotes) ? r.pacotes : null;
+}
+
+/** Gera a cobrança: { id, metodo, total, valor, pix, qr, cartao } ou { erro }. */
+export async function recarregarCerebros(pack, method) {
+  if (!online.logado) return { erro: 'Entre na sua conta para recarregar.' };
+  return (await chamar('/cerebros', { method: 'POST', body: { pack, method } })) || { erro: 'Sem conexão. Tente de novo.' };
+}
+
+/** Status do pagamento: pending | approved | rejected | cancelled | expired | null (sem internet). */
+export async function statusPagamento(id) {
+  const r = await chamar(`/api/pix/${encodeURIComponent(id)}`);
+  return r && typeof r.status === 'string' ? r.status : null;   // a resposta traz o status como texto
 }
 
 /** Texto seguro para colocar dentro de innerHTML (nomes vêm de outros jogadores). */

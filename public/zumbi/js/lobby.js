@@ -11,8 +11,10 @@ import { criarArma, criarZumbi, criarSobrevivente } from './modelos.js';
 import { online, conectar, enviarPerfil, comecarRaid, terminarRaid, ranking as buscarRanking, comprarCosmetico, esc } from './online.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { iniciarAudio, som, setSom, tocarMusica } from './audio.js';
-import { sincronizar, salvarNaNuvem, salvarAgora, recomecarNuvem, quandoTrocarSave, estadoNuvem } from './nuvem.js';
+import { sincronizar, salvarNaNuvem, salvarAgora, recomecarNuvem, quandoTrocarSave, estadoNuvem, novato, vitrineLocal, marcarMudado } from './nuvem.js';
 import { iniciarRaid } from './raid.js';
+import { abrirRecarga } from './recarga.js';
+import { receberProgresso, avisoMudanca, escolherTrazido } from './mudanca.js';
 
 const $ = id => document.getElementById(id);
 const mobile = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
@@ -670,7 +672,7 @@ function precoCos(c) {
 function renderVisual() {
   const v = visualAtual();
   $('cosSlots').innerHTML = `<div class="saldoCos">${MOEDA.icone} <b>${online.logado ? online.cerebros.toLocaleString('pt-BR') : '–'}</b> ${MOEDA.nome}
-      ${online.disponivel ? (online.logado ? `<a class="btn mini verde" href="${esc(online.comprarUrl)}" target="_top">Comprar ${MOEDA.nome}</a>` : `<a class="btn mini" href="${esc(online.entrarUrl)}">Entrar para comprar</a>`)
+      ${online.disponivel ? (online.logado ? `<button class="btn mini verde" id="btnRecarga">+ Recarregar</button>` : `<a class="btn mini" href="${esc(online.entrarUrl)}">Entrar para comprar</a>`)
         : '<small>Jogue pelo site do Conselho para comprar com Pix ou cartão.</small>'}</div>` +
     SLOTS_COS.map(sl => {
       const c = COS_POR_ID[v[sl.id]];
@@ -678,6 +680,8 @@ function renderVisual() {
       return `<div class="slot ${cosSlot === sl.id ? 'foco' : ''}" data-cslot="${sl.id}" style="border-left:4px solid ${rar ? rar.cor : '#444'}">
         <div class="rot">${sl.icone} ${sl.nome}</div><div class="nome" style="color:${rar ? rar.cor : '#777'}">${c ? c.nome : 'Nada'}</div></div>`;
     }).join('') + `<p class="sub" style="margin-top:6px">Os itens são só visuais e vão aparecer para os outros no multiplayer. As <b style="color:${RARIDADE_COS[6].cor}">Relíquias</b> caem dos chefes, muito raramente.</p>`;
+  const br = $('btnRecarga');
+  if (br) br.addEventListener('click', () => { som.clique(); recarregar(); });
   $('cosSlots').querySelectorAll('[data-cslot]').forEach(el => el.addEventListener('click', () => { cosSlot = el.dataset.cslot; cosPrevia = null; som.clique(); renderVisual(); }));
   const lista = COSMETICOS.filter(c => c.slot === cosSlot).sort((a, b) => (temCos(b) - temCos(a)) || a.rar - b.rar);
   $('cosTitulo').textContent = SLOTS_COS.find(x => x.id === cosSlot).nome;
@@ -709,7 +713,7 @@ function renderVisual() {
   if (bc) bc.addEventListener('click', async () => {
     if (!online.disponivel) return aviso(`Abra o jogo pelo site do Conselho para comprar com ${MOEDA.nome}`);
     if (!online.logado) { location.href = online.entrarUrl; return; }
-    if (online.cerebros < foco.preco) { aviso(`Faltam ${foco.preco - online.cerebros} ${MOEDA.nome}`); setTimeout(() => { if (confirm(`Comprar ${MOEDA.nome} agora?`)) location.href = online.comprarUrl; }, 300); return; }
+    if (online.cerebros < foco.preco) { aviso(`Faltam ${foco.preco - online.cerebros} ${MOEDA.nome}`); setTimeout(recarregar, 400); return; }
     if (!confirm(`Comprar ${foco.nome} por ${foco.preco} ${MOEDA.nome}?`)) return;
     bc.disabled = true;
     const res = await comprarCosmetico(foco.id);
@@ -1225,10 +1229,26 @@ document.addEventListener('pointerdown', () => iniciarAudio(), { once: true });
 $('carteiraCerebros').addEventListener('click', () => {
   som.clique();
   if (!online.disponivel) return;
-  location.href = online.logado ? online.comprarUrl : online.entrarUrl;
+  if (online.logado) recarregar(); else location.href = online.entrarUrl;
 });
-conectar().then(async () => {
+function recarregar() {
+  abrirRecarga({ aoCreditar: () => { atualizarTopo(); if (!raidAtual) render(); } });
+}
+avisoMudanca(() => save);   // jogo antigo (GitHub Pages): botão para levar o progresso ao site
+// progresso trazido do jogo antigo pelo link: entra antes de falar com a conta
+async function trazerProgresso() {
+  const trazido = await receberProgresso();
+  if (!trazido) return;
+  const t = normalizarSave(trazido);
+  if (!novato(save) && !(await escolherTrazido(vitrineLocal(t), vitrineLocal(save)))) return;
+  save = t; armaFoco = null; salvar(save); marcarMudado(); setSom(save.opcoes.som);
+  render(); trouxe = true;
+  aviso('Progresso trazido! ✔', true);
+}
+let trouxe = false;
+trazerProgresso().then(conectar).then(async () => {
   atualizarTopo(); render();
+  if (trouxe && online.disponivel && !online.logado) setTimeout(() => aviso('Entre na sua conta para guardar o progresso na nuvem', true), 2200);
   if (!online.logado) return;
   // progresso na conta: baixa, compara com o deste aparelho e pergunta se for preciso
   const r = await sincronizar({ save, perguntar: perguntarProgresso, pegar: () => save, aoMudar: atualizarTopo });

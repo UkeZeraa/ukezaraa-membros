@@ -658,3 +658,28 @@ nav button.jogar.on { border-color: #ffb090; }
 .rankAbas button.on { background: #ffd040; color: #111; border-color: #ffd040; }
 .rankAbas .sep { width: 1px; height: 22px; background: var(--borda); margin: 0 4px; }
 .rankAbas .fim { margin-left: auto; font-size: 12px; color: var(--fraco); }
+
+/* ---------- v1.4: recarga de Cérebros no jogo e mudança de casa ---------- */
+.recarga .nuvemCaixa { position: relative; max-height: 92vh; overflow-y: auto; text-align: center; }
+.fecharRec { position: absolute; top: 8px; right: 10px; background: none; border: 0; color: var(--fraco); font-size: 20px; cursor: pointer; }
+.fecharRec:hover { color: #fff; }
+.recPacotes { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; margin-top: 14px; }
+.recPacote { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 12px 8px; border-radius: 8px;
+  border: 1px solid #7a3a66; background: linear-gradient(170deg, rgba(255,120,200,.12), rgba(0,0,0,.35)); }
+.recPacote b { font-family: Oswald, sans-serif; letter-spacing: 1px; text-transform: uppercase; }
+.recQtd { font-size: 22px; font-weight: 800; color: #ffb0e0; }
+.recPacote small { color: #7dff8e; font-size: 11px; }
+.recPreco { font-weight: 800; margin: 4px 0; }
+.recBotoes { display: flex; gap: 6px; }
+.recQr { width: 220px; height: 220px; background: #fff; padding: 8px; border-radius: 8px; margin: 10px auto; display: block; image-rendering: pixelated; }
+.recCopia { display: flex; gap: 6px; margin: 8px 0; }
+.recCopia input { flex: 1; min-width: 0; background: rgba(0,0,0,.5); border: 1px solid var(--borda); color: var(--texto); padding: 8px; border-radius: 4px; font-size: 12px; }
+.recStatus { margin-top: 12px; color: var(--fraco); font-size: 13px; }
+.recErro { color: #ff8a7a; font-weight: 700; }
+.recRoda { display: inline-block; width: 12px; height: 12px; border: 2px solid #ffb0e0; border-top-color: transparent; border-radius: 50%; animation: recGira 1s linear infinite; vertical-align: -2px; margin-right: 4px; }
+@keyframes recGira { to { transform: rotate(360deg); } }
+.recOk { padding: 10px 0; }
+.recOkIcone { font-size: 64px; animation: recPulo .6s ease-out; }
+@keyframes recPulo { 0% { transform: scale(.3); opacity: 0; } 70% { transform: scale(1.2); } 100% { transform: scale(1); opacity: 1; } }
+.faixaMudanca { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 10px; padding: 8px 12px; margin: 6px 0;
+  background: linear-gradient(90deg, rgba(63,211,94,.18), rgba(63,211,94,.06)); border: 1px solid #3fd35e; border-radius: 6px; font-size: 13px; position: relative; z-index: 2; }

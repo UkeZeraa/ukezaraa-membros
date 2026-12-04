@@ -24,7 +24,7 @@ function status(s) { estadoNuvem.status = s; if (s === 'sincronizado') estadoNuv
 export function vitrineLocal(s) {
   return { nivel: s.nivel || 1, grana: Math.floor(s.grana || 0), armas: (s.inv || []).length, raids: (s.stats || {}).raids || 0, extracoes: (s.stats || {}).extracoes || 0 };
 }
-function novato(s) { return (s.nivel || 1) <= 1 && !((s.stats || {}).raids > 0); }
+export function novato(s) { return (s.nivel || 1) <= 1 && !((s.stats || {}).raids > 0); }
 
 /**
  * Chamada depois do login. opcoes:
@@ -121,4 +121,9 @@ export function quandoTrocarSave(fn) { aoTrocarSave = fn; }
 /** Progresso apagado de propósito: o próximo envio substitui o da conta. */
 export function recomecarNuvem() {
   if (meta.conta === online.id) { meta.sujo = true; gravarMeta(); }
+}
+
+/** Progresso trocado por fora (veio do jogo antigo): o próximo sincronizar leva para a conta. */
+export function marcarMudado() {
+  meta.sujo = true; gravarMeta();
 }

@@ -1,9 +1,9 @@
 // Service worker do Apocalipse Z: depois da primeira abertura o jogo roda sem internet.
 // Arquivos do jogo: rede primeiro (pega atualizações), cache se estiver offline.
 // Bibliotecas (three.js) e áudio: cache primeiro (são pesados e quase não mudam).
-const CACHE = 'apocalipse-z-v3';
+const CACHE = 'apocalipse-z-v4';
 const CASA = ['./', 'index.html', 'style.css', 'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png',
-  'js/lobby.js', 'js/raid.js', 'js/online.js', 'js/nuvem.js', 'js/dados.js', 'js/audio.js', 'js/modelos.js', 'js/visual.js', 'js/terreno.js',
+  'js/lobby.js', 'js/raid.js', 'js/online.js', 'js/nuvem.js', 'js/recarga.js', 'js/mudanca.js', 'js/dados.js', 'js/audio.js', 'js/modelos.js', 'js/visual.js', 'js/terreno.js',
   'js/cenarios.js', 'js/cen_util.js', 'js/cen_suburbio.js', 'js/cen_centro.js', 'js/cen_lab.js', 'js/cen_base.js', 'js/cen_ninho.js',
   'lib/three.module.min.js'];
 
