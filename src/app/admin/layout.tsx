@@ -7,6 +7,7 @@ const TABS = [
   { href: "/admin", label: "Resumo" },
   { href: "/admin/historias", label: "Histórias e quadros" },
   { href: "/admin/conteudo", label: "Novidades e vídeos" },
+  { href: "/admin/hub", label: "Episódios do Hub" },
   { href: "/admin/votacoes", label: "Votações e metas" },
   { href: "/admin/ideias", label: "Ideias" },
   { href: "/admin/membros", label: "Membros" },

@@ -31,6 +31,7 @@ export const viewport: Viewport = {
 
 const NAV = [
   { href: "/historias", label: "Histórias" },
+  { href: "/episodios", label: "Episódios" },
   { href: "/#votacao", label: "Votação" },
   { href: "/membros/jogos", label: "Jogos" },
   { href: "/membros/chat", label: "Chat" },

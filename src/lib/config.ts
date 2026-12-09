@@ -109,6 +109,12 @@ export function configReport(): ConfigCheck[] {
       help: "Google Cloud → Credenciais → ID do cliente OAuth (termina em .apps.googleusercontent.com). Liga o botão Fazer login com o Google.",
     },
     {
+      name: "HUB_SYNC_SECRET",
+      ok: (process.env.HUB_SYNC_SECRET ?? "").trim().length >= 32,
+      required: false,
+      help: "Segredo compartilhado com o UkeZaraa Hub (openssl rand -hex 32). Sem ele, os episódios do Instagram não chegam ao site.",
+    },
+    {
       name: "MERCADOPAGO_ACCESS_TOKEN",
       ok: first(process.env.MERCADOPAGO_ACCESS_TOKEN) !== "",
       required: false,

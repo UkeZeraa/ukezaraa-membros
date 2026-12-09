@@ -11,7 +11,8 @@ Site dos apoiadores do canal UkeZaraa. Os membros votam no rumo dos episódios, 
 | Visual | Mangá em preto e branco com a "janela do Sistema" dos animes. Troca de página com faixa diagonal, títulos que entram palavra por palavra, quadros que aparecem ao rolar, números que contam. Quem pede "menos movimento" no celular recebe o site parado. |
 | **O Sistema** | Botão fixo no canto: janela de status (nível, influência, sequência de dias), **missões diárias** com recompensa, avisos com efeito de digitação, dica de cada página na primeira visita e tela de **LEVEL UP**. |
 | **Leitor** (`/historias`, `/ler/...`) | Histórias → capítulos → quadros. Quadro pode ser vídeo (toca sozinho e sem som quando aparece), foto, post/Reels do Instagram ou YouTube, com efeito (zoom, tremor, flash, deslizar) e balão de narração. Barra de leitura, reações, "continuar lendo". Capítulo grátis, antecipado para apoiador ou exclusivo. Visitante sem conta lê os grátis. |
-| Página inicial | Votação em tela de duelo (VS), histórias, missões, metas, ranking, diário |
+| **Episódios** (`/episodios`) | Todo vídeo publicado no Instagram chega pelo **UkeZaraa Hub**, com visualizações, curtidas e comentários. Cada episódio mostra a votação do site, a do Instagram (comentários A/B) e **quanto o site pesa na decisão**. |
+| Página inicial | Votação em tela de duelo (VS) com o resultado combinado site + Instagram, últimos episódios, histórias, missões, metas, ranking, diário |
 | Cadastro e login | E-mail + senha, confirmação por e-mail, anti-robô, troca de senha |
 | Apoiar | 3 planos, Pix com QR code, liberação automática pelo webhook |
 | Área do membro | Novidades, vídeos antecipados, chat, jogos, ranking, ideias, perfil |
@@ -19,7 +20,7 @@ Site dos apoiadores do canal UkeZaraa. Os membros votam no rumo dos episódios, 
 | Jogos | **Arena do Quiz** ao vivo com a galera e **Palavra do Oráculo** diária, pontuação calculada no servidor |
 | **Apocalipse Z** (`/zumbi`) | Jogo 3D de zumbi dentro do site (PC e celular). **Ranking de poder** no jogo e em `/membros/ranking`, **Cérebros 🧠** (moeda só para visual, comprada com Pix ou cartão), cosméticos e relíquias raras dos chefes sorteadas no servidor. Compra em `/membros/jogos/zumbi/cerebros`. |
 | Influência | Pontos de 30 dias: nível Sábio vota com +1, Oráculo com +2; top 10 entra no Conselho de Roteiro |
-| Painel (`/admin`) | Histórias e quadros (envio de vídeo/foto direto do celular), novidades, votações, metas, ideias, membros, denúncias, palavras bloqueadas, perguntas do quiz, palavras do oráculo, ajuste de pontos |
+| Painel (`/admin`) | **Episódios do Hub** (ligar vídeo à história/parte, esconder, peso do site na decisão), histórias e quadros (envio de vídeo/foto direto do celular), novidades, votações, metas, ideias, membros, denúncias, palavras bloqueadas, perguntas do quiz, palavras do oráculo, ajuste de pontos |
 
 ### Publicando um capítulo
 1. `/admin` → **Histórias e quadros** → crie a história (uma vez só).
@@ -38,6 +39,7 @@ Site dos apoiadores do canal UkeZaraa. Os membros votam no rumo dos episódios, 
    4. `20261205000000_login_google.sql` (login com Google)
    5. `20261206000000_apocalipse_z.sql` (jogo Apocalipse Z: ranking, Cérebros, cosméticos e pacotes)
    6. `20261207000000_apocalipse_z_save.sql` (progresso do jogo salvo na conta e temporada semanal)
+   7. `20261208000000_hub_episodios.sql` (episódios do UkeZaraa Hub e peso do site na votação)
 
    Já rodou alguma antes? Rode só as que faltam, na ordem.
    Confira em **Database → Publications → supabase_realtime** se `mc_chat_messages`, `mc_game_rooms` e `mc_game_players` estão marcadas (a migração já faz isso). Sem elas o chat funciona, mas atualiza a cada 15 segundos em vez de na hora.
@@ -116,10 +118,20 @@ Sem `NEXT_PUBLIC_TURNSTILE_SITE_KEY` o anti-robô fica desligado, mas só fora d
   select public.zz_credit((select id from public.mc_profiles where username = 'USUARIO'), 100, 'admin', 'motivo');
   ```
 
+## UkeZaraa Hub (episódios, métricas e votação)
+
+- O Hub manda os vídeos publicados para `POST /api/webhooks/hub` com `Authorization: Bearer HUB_SYNC_SECRET`.
+  O contrato completo (campos, quando chamar, resposta) está em [HUB-INTEGRACAO.md](./HUB-INTEGRACAO.md).
+- Vídeo do Instagram com enquete A/B vira votação no site sozinho: o mais novo (até 72 h) abre e fecha a anterior.
+- **Decisão final** = `peso do site × % no site + (100 − peso) × % no Instagram`. Peso padrão 50%, ajustável por votação
+  em `/admin/hub` ou `/admin/votacoes`. A conta fica em `src/lib/decision.ts`.
+- Vídeos sem história: ligue em `/admin/hub` (um por um ou todos de uma vez). A parte vem do título ("Parte 31") e liga o
+  episódio ao capítulo de mesmo número no leitor.
+
 ## Segurança
 Veja [SEGURANCA.md](./SEGURANCA.md).
 
 ## Ideias para depois
-- Integração com o UkeZaraa Hub/Jarvis: puxar seguidores e votos do Instagram automaticamente para as metas e a votação.
+- Puxar seguidores do Hub automaticamente para as metas e o gráfico de crescimento.
 - Conquistas (insígnias) no perfil e missões semanais.
 - Notificação por e-mail quando sai capítulo novo.
