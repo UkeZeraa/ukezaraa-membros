@@ -1,5 +1,6 @@
 import "server-only";
 import { createClient } from "@/lib/supabase/server";
+import { tally, type Tally, type TallyOption } from "@/lib/decision";
 
 export type Poll = {
   id: string;
@@ -10,30 +11,53 @@ export type Poll = {
   closes_at: string | null;
   winner_option_id: string | null;
   created_at: string;
+  video_id: string | null;
+  site_weight_pct: number;
+  source: "painel" | "hub";
 };
 
-export type PollOption = { id: string; label: string; description: string | null; instagram_votes: number; sort: number };
+export type PollOption = { id: string; label: string; description: string | null; instagram_votes: number; sort: number; hub_key: string | null };
 export type PollResult = { option_id: string; voters: number; weighted: number; instagram_votes: number };
 
 export type PollWithResults = {
   poll: Poll;
-  options: (PollOption & { voters: number; weighted: number; total: number; share: number })[];
+  options: (PollOption & TallyOption)[];
+  tally: Omit<Tally, "options">;
   totalVoters: number;
   myOptionId: string | null;
   isOpen: boolean;
 };
 
-export async function getPollWithResults(pollId?: string): Promise<PollWithResults | null> {
+const POLL_COLUMNS = "id, series, episode_label, question, status, closes_at, winner_option_id, created_at, video_id, site_weight_pct, source";
+
+/** Junta opções + votos do site + votos do Instagram e calcula a decisão. */
+export function buildTally(poll: Pick<Poll, "site_weight_pct">, options: PollOption[], results: PollResult[]) {
+  const byId = new Map(results.map((r) => [r.option_id, r]));
+  const sorted = [...options].sort((a, b) => a.sort - b.sort);
+  const t = tally(
+    sorted.map((o) => {
+      const r = byId.get(o.id);
+      return { id: o.id, voters: Number(r?.voters ?? 0), weighted: Number(r?.weighted ?? 0), instagram_votes: o.instagram_votes };
+    }),
+    poll.site_weight_pct,
+  );
+  const { options: tallied, ...summary } = t;
+  return { options: sorted.map((o, i) => ({ ...o, ...tallied[i] })), summary };
+}
+
+export async function getPollWithResults(opts: { pollId?: string; videoId?: string } = {}): Promise<PollWithResults | null> {
   const supabase = await createClient();
 
-  let query = supabase.from("mc_polls").select("*").neq("status", "rascunho");
-  query = pollId ? query.eq("id", pollId) : query.order("status", { ascending: true }).order("created_at", { ascending: false });
+  let query = supabase.from("mc_polls").select(POLL_COLUMNS).neq("status", "rascunho");
+  if (opts.pollId) query = query.eq("id", opts.pollId);
+  else if (opts.videoId) query = query.eq("video_id", opts.videoId);
+  else query = query.order("status", { ascending: true }).order("created_at", { ascending: false });
   const { data: polls } = await query.limit(1);
   const poll = polls?.[0] as Poll | undefined;
   if (!poll) return null;
 
   const [{ data: options }, { data: results }, { data: userData }] = await Promise.all([
-    supabase.from("mc_poll_options").select("id, label, description, instagram_votes, sort").eq("poll_id", poll.id).order("sort"),
+    supabase.from("mc_poll_options").select("id, label, description, instagram_votes, sort, hub_key").eq("poll_id", poll.id).order("sort"),
     supabase.rpc("mc_poll_results", { p_poll: poll.id }),
     supabase.auth.getUser(),
   ]);
@@ -49,22 +73,14 @@ export async function getPollWithResults(pollId?: string): Promise<PollWithResul
     myOptionId = vote?.option_id ?? null;
   }
 
-  const byId = new Map((results as PollResult[] | null ?? []).map((r) => [r.option_id, r]));
-  const merged = ((options as PollOption[] | null) ?? []).map((o) => {
-    const r = byId.get(o.id);
-    const weighted = Number(r?.weighted ?? 0);
-    return { ...o, voters: Number(r?.voters ?? 0), weighted, total: weighted + o.instagram_votes, share: 0 };
-  });
-  const grand = merged.reduce((s, o) => s + o.total, 0);
-  merged.forEach((o) => (o.share = grand > 0 ? Math.round((o.total / grand) * 100) : 50));
-  if (grand > 0 && merged.length === 2) merged[1].share = 100 - merged[0].share;
-
+  const built = buildTally(poll, (options as PollOption[] | null) ?? [], (results as PollResult[] | null) ?? []);
   const isOpen = poll.status === "aberta" && (!poll.closes_at || new Date(poll.closes_at) > new Date());
 
   return {
     poll,
-    options: merged,
-    totalVoters: merged.reduce((s, o) => s + o.voters, 0),
+    options: built.options,
+    tally: built.summary,
+    totalVoters: built.summary.totalVoters,
     myOptionId,
     isOpen,
   };

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Crossroads } from "@/components/crossroads";
+import { EpisodeCard } from "@/components/episode-card";
 import { GoalList, GrowthBars } from "@/components/goals";
 import { Kinetic } from "@/components/kinetic";
 import { PostList } from "@/components/post-list";
@@ -8,24 +9,26 @@ import { StoryCard } from "@/components/story-card";
 import { getViewer } from "@/lib/auth";
 import { getGoalsAndStats, getPollWithResults, getPosts, getTopInfluence } from "@/lib/data/public";
 import { getContinueReading, getStoriesWithChapters } from "@/lib/data/stories";
+import { getEpisodes } from "@/lib/data/episodes";
 import { LEVELS } from "@/lib/format";
 
 export default async function Home() {
   const viewer = await getViewer();
-  const [poll, { goals, stats, growth }, posts, top, stories, continuing] = await Promise.all([
+  const [poll, { goals, stats, growth }, posts, top, stories, continuing, { episodes }] = await Promise.all([
     getPollWithResults(),
     getGoalsAndStats(),
     getPosts(4),
     getTopInfluence(5),
     getStoriesWithChapters(),
     viewer ? getContinueReading() : Promise.resolve([]),
+    getEpisodes({ limit: 4 }),
   ]);
   const resume = continuing.find((c) => c.next_number !== null) ?? continuing[0];
 
   return (
     <div className="space-y-28">
       {poll ? (
-        <Crossroads data={poll} loggedIn={Boolean(viewer)} />
+        <Crossroads data={poll} loggedIn={Boolean(viewer)} episodeHref={poll.poll.video_id ? `/episodios/${poll.poll.video_id}` : null} />
       ) : (
         <section className="relative pt-16 md:pt-24">
           <div className="pointer-events-none absolute inset-x-0 -top-10 h-[34rem] overflow-hidden" aria-hidden="true">
@@ -58,8 +61,21 @@ export default async function Home() {
         </section>
       )}
 
+      {episodes.length > 0 && (
+        <section aria-labelledby="episodios-titulo">
+          <SectionHead n="02" kicker="Direto do Instagram" title="Últimos episódios" id="episodios-titulo">
+            <Link href="/episodios" className="btn btn-ghost px-3 py-1.5 text-xs">Ver todos</Link>
+          </SectionHead>
+          <div className="grid gap-12 lg:grid-cols-2">
+            {episodes.map((e, i) => (
+              <EpisodeCard key={e.video.id} episode={e} index={i} />
+            ))}
+          </div>
+        </section>
+      )}
+
       <section aria-labelledby="historias-titulo">
-        <SectionHead n="02" kicker="Leitor" title="Histórias" id="historias-titulo">
+        <SectionHead n="03" kicker="Leitor" title="Histórias" id="historias-titulo">
           <Link href="/historias" className="btn btn-ghost px-3 py-1.5 text-xs">Ver todas</Link>
         </SectionHead>
         {stories.length === 0 ? (
@@ -76,7 +92,7 @@ export default async function Home() {
       {!viewer && (
         <section aria-labelledby="sistema-titulo" className="grid items-center gap-10 md:grid-cols-2">
           <div data-reveal="left">
-            <p className="kicker"><span className="text-osso">03</span> O Sistema</p>
+            <p className="kicker"><span className="text-osso">04</span> O Sistema</p>
             <h2 id="sistema-titulo" className="mt-3 text-4xl font-extrabold uppercase md:text-6xl">Todo dia, novas missões.</h2>
             <p className="mt-4 max-w-md text-nevoa">
               Leia um capítulo, vote no destino, desafie o Oráculo, duele na Arena. Cada missão dá influência, e influência é voto
@@ -106,7 +122,7 @@ export default async function Home() {
       )}
 
       <section id="metas" aria-labelledby="metas-titulo" className="scroll-mt-24">
-        <SectionHead n="04" kicker="Crescimento do canal" title="Metas" id="metas-titulo">
+        <SectionHead n="05" kicker="Crescimento do canal" title="Metas" id="metas-titulo">
           <dl className="flex gap-8 font-mono text-xs uppercase tracking-[0.1em] text-nevoa">
             <div><dt>No Conselho</dt><dd className="font-display text-3xl font-extrabold text-osso" data-count={stats.members}>{stats.members}</dd></div>
             <div><dt>Apoiando</dt><dd className="font-display text-3xl font-extrabold text-osso" data-count={stats.supporters}>{stats.supporters}</dd></div>
@@ -121,7 +137,7 @@ export default async function Home() {
 
       <section aria-labelledby="influencia-titulo" className="grid gap-10 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
         <div data-reveal="left">
-          <p className="kicker"><span className="text-osso">05</span> Ranking do mês</p>
+          <p className="kicker"><span className="text-osso">06</span> Ranking do mês</p>
           <h2 id="influencia-titulo" className="mt-3 text-4xl font-extrabold uppercase md:text-5xl">Quem move a história</h2>
           <p className="mt-4 max-w-[52ch] text-nevoa">
             Os mais influentes votam com mais peso e os 10 primeiros do mês entram no Conselho de Roteiro, onde os próximos arcos
@@ -150,7 +166,7 @@ export default async function Home() {
       </section>
 
       <section aria-labelledby="novidades-titulo">
-        <SectionHead n="06" kicker="Bastidores e rumo da história" title="Diário" id="novidades-titulo" />
+        <SectionHead n="07" kicker="Bastidores e rumo da história" title="Diário" id="novidades-titulo" />
         <PostList posts={posts} empty="As primeiras novidades chegam junto com o próximo episódio." />
         {viewer && (
           <p className="mt-10">
@@ -164,7 +180,7 @@ export default async function Home() {
           <div className="speedlines" />
         </div>
         <div className="relative">
-          <p className="font-mono text-xs uppercase tracking-[0.2em]">07 · Apoiar</p>
+          <p className="font-mono text-xs uppercase tracking-[0.2em]">08 · Apoiar</p>
           <h2 id="apoiar-titulo" className="mt-3 max-w-3xl text-4xl font-extrabold uppercase md:text-6xl">
             Leia antes. Vote mais forte. Seu @ nos créditos.
           </h2>

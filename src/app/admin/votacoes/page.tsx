@@ -1,10 +1,11 @@
 import { createServiceClient } from "@/lib/supabase/server";
 import { dateTime } from "@/lib/format";
-import { createGoal, createPoll, deletePoll, setPollStatus, updateGoal, updateInstagramVotes } from "../actions";
+import { pollTally } from "@/lib/polls";
+import { createGoal, createPoll, deletePoll, setPollStatus, updateGoal, updateInstagramVotes, updatePollWeight } from "../actions";
 import { Field, Flash } from "../flash";
 
 type Option = { id: string; label: string; instagram_votes: number; sort: number };
-type Poll = { id: string; series: string; episode_label: string; question: string; status: string; closes_at: string | null; winner_option_id: string | null; created_at: string; mc_poll_options: Option[] };
+type Poll = { id: string; series: string; episode_label: string; question: string; status: string; closes_at: string | null; winner_option_id: string | null; created_at: string; site_weight_pct: number; source: string; mc_poll_options: Option[] };
 
 export default async function Page({ searchParams }: { searchParams: Promise<{ msg?: string }> }) {
   const { msg } = await searchParams;
@@ -14,13 +15,11 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ m
     db.from("mc_goals").select("*").order("status").order("sort"),
   ]);
 
-  const results = new Map<string, { voters: number; weighted: number }>();
+  const results = new Map<string, { voters: number; weighted: number; share: number }>();
   await Promise.all(
     ((polls as Poll[] | null) ?? []).map(async (p) => {
-      const { data } = await db.rpc("mc_poll_results", { p_poll: p.id });
-      ((data ?? []) as { option_id: string; voters: number; weighted: number }[]).forEach((r) =>
-        results.set(r.option_id, { voters: Number(r.voters), weighted: Number(r.weighted) }),
-      );
+      const t = await pollTally(db, p.id);
+      t?.options.forEach((o) => results.set(o.id, { voters: o.voters, weighted: o.weighted, share: o.share }));
     }),
   );
 
@@ -55,7 +54,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ m
               </select>
             </Field>
           </div>
-          <p className="text-sm text-nevoa">Abrir uma votação nova encerra a que estiver aberta.</p>
+          <p className="text-sm text-nevoa">Abrir uma votação nova encerra a que estiver aberta. Votações dos vídeos do Instagram são criadas sozinhas pelo Hub; esta aqui é para votações avulsas.</p>
           <button className="btn btn-primary" type="submit">Criar votação</button>
         </form>
 
@@ -67,16 +66,17 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ m
                 <p className="text-sm text-nevoa">
                   {p.series} · {p.episode_label} · <strong className="text-osso">{p.status}</strong>
                   {p.closes_at && ` · fecha ${dateTime(p.closes_at)}`}
+                  {p.source === "hub" && " · veio do Hub"}
                 </p>
                 <p className="mt-1 text-lg font-bold">{p.question}</p>
                 <ul className="mt-3 space-y-3">
                   {[...p.mc_poll_options].sort((a, b) => a.sort - b.sort).map((o) => {
-                    const r = results.get(o.id) ?? { voters: 0, weighted: 0 };
+                    const r = results.get(o.id) ?? { voters: 0, weighted: 0, share: 0 };
                     return (
                       <li key={o.id} className="flex flex-wrap items-end justify-between gap-3">
                         <span>
                           {o.label} {p.winner_option_id === o.id && <strong className="text-musgo">· venceu</strong>}
-                          <span className="block text-sm text-nevoa">{r.voters} membros · {r.weighted} pontos no site · total {r.weighted + o.instagram_votes}</span>
+                          <span className="block text-sm text-nevoa">{r.voters} membros · {r.weighted} pontos no site · {o.instagram_votes} no Instagram · <strong className="text-osso">final {r.share}%</strong></span>
                         </span>
                         <form action={updateInstagramVotes} className="flex items-end gap-2">
                           <input type="hidden" name="option_id" value={o.id} />
@@ -90,6 +90,14 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ m
                     );
                   })}
                 </ul>
+                <form action={updatePollWeight} className="mt-4 flex flex-wrap items-end gap-2">
+                  <input type="hidden" name="id" value={p.id} />
+                  <label className="text-sm text-nevoa">
+                    Peso do site na decisão (%)
+                    <input name="site_weight_pct" type="number" min={0} max={100} defaultValue={p.site_weight_pct} className="field w-24 py-1.5" />
+                  </label>
+                  <button className="btn btn-ghost py-1.5 text-sm" type="submit">Salvar peso</button>
+                </form>
                 <div className="mt-4 flex flex-wrap gap-2">
                   {p.status !== "encerrada" && (
                     <form action={setPollStatus}>

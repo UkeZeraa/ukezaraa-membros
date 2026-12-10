@@ -14,5 +14,6 @@ psql -d banco_de_teste -f ../supabase/migrations/20261204000000_fase3_leitor_sis
 psql -d banco_de_teste -f ../supabase/migrations/20261205000000_login_google.sql
 psql -d banco_de_teste -f ../supabase/migrations/20261206000000_apocalipse_z.sql
 psql -d banco_de_teste -f ../supabase/migrations/20261207000000_apocalipse_z_save.sql
-psql -d banco_de_teste -f 01_testes_de_ataque.sql   # ou 02, 03, 04_testes_google 05_testes_zumbi ou 06_testes_save.sql (um por banco novo)
+psql -d banco_de_teste -f ../supabase/migrations/20261208000000_hub_episodios.sql
+psql -d banco_de_teste -f 01_testes_de_ataque.sql   # ou 02, 03, 04_testes_google 05_testes_zumbi ou 06_testes_save.sql ou 07_testes_hub.sql (um por banco novo)
 ```

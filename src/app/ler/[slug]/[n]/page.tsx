@@ -4,6 +4,8 @@ import { notFound } from "next/navigation";
 import { getViewer } from "@/lib/auth";
 import { publicSupabaseConfig } from "@/lib/config";
 import { getChapter } from "@/lib/data/stories";
+import { getEpisodeForChapter } from "@/lib/data/episodes";
+import { DecisionBreakdown } from "@/components/decision";
 import { dateTime, TIER_NAMES } from "@/lib/format";
 import { Reader } from "./reader";
 
@@ -50,5 +52,38 @@ export default async function Page({ params }: Params) {
     );
   }
 
-  return <Reader sb={publicSupabaseConfig()} chapter={chapter} panels={panels} loggedIn={Boolean(viewer)} />;
+  const episode = await getEpisodeForChapter(chapter.story_id, chapter.number);
+  const decision = episode?.decision;
+
+  return (
+    <>
+      <Reader sb={publicSupabaseConfig()} chapter={chapter} panels={panels} loggedIn={Boolean(viewer)} />
+      {episode && (
+        <section aria-labelledby="decisao-capitulo" className="mx-auto mt-12 max-w-3xl px-5">
+          <div className="frame p-6 md:p-8">
+            <p className="kicker">{decision?.isOpen ? "Votação aberta" : "A escolha deste episódio"}</p>
+            <h2 id="decisao-capitulo" className="mt-3 text-3xl font-extrabold uppercase">
+              {decision?.question ?? "Assista o episódio no Instagram"}
+            </h2>
+            {decision && (
+              <div className="mt-5">
+                <DecisionBreakdown
+                  compactView
+                  options={decision.options}
+                  siteWeight={decision.siteWeight}
+                  effectiveSiteWeight={decision.effectiveSiteWeight}
+                  totalVoters={decision.totalVoters}
+                  totalInstagram={decision.totalInstagram}
+                  winnerId={decision.winnerId}
+                />
+              </div>
+            )}
+            <Link href={`/episodios/${episode.video.id}`} className="btn btn-primary mt-6">
+              {decision?.isOpen ? "Votar no destino" : "Ver o episódio e a votação"}
+            </Link>
+          </div>
+        </section>
+      )}
+    </>
+  );
 }

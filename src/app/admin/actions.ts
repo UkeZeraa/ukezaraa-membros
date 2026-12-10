@@ -7,6 +7,7 @@ import { requireAdmin } from "@/lib/auth";
 import { createServiceClient } from "@/lib/supabase/server";
 import { audit } from "@/lib/security";
 import { toEmbedUrl } from "@/lib/embed";
+import { closeOtherOpenPolls, closePoll } from "@/lib/polls";
 
 function back(path: string, msg: string): never {
   revalidatePath("/", "layout");
@@ -144,8 +145,8 @@ export async function createPoll(formData: FormData) {
   const p = parsed.data;
   const db = createServiceClient();
   if (p.status === "aberta") {
-    // Só uma votação aberta por vez: as anteriores fecham sozinhas.
-    await db.from("mc_polls").update({ status: "encerrada" }).eq("status", "aberta");
+    // Só uma votação aberta por vez: as anteriores fecham sozinhas (com vencedor).
+    await closeOtherOpenPolls(db);
   }
   const { data: poll, error } = await db
     .from("mc_polls")
@@ -186,24 +187,25 @@ export async function setPollStatus(formData: FormData) {
 
   let winner: string | null = null;
   if (status.data === "encerrada") {
-    // Vencedor = soma dos votos ponderados do site + votos do Instagram.
-    const { data: results } = await db.rpc("mc_poll_results", { p_poll: id.data });
-    const rows = (results ?? []) as { option_id: string; weighted: number; instagram_votes: number }[];
-    const best = rows
-      .map((r) => ({ id: r.option_id, total: Number(r.weighted) + Number(r.instagram_votes) }))
-      .sort((x, y) => y.total - x.total);
-    if (best.length > 0 && (best.length === 1 || best[0].total > best[1].total)) winner = best[0].id;
+    // Vencedor pela regra combinada: site (com peso) + Instagram, misturados pelo peso do site.
+    winner = await closePoll(db, id.data);
+  } else {
+    if (status.data === "aberta") await closeOtherOpenPolls(db, id.data);
+    await db.from("mc_polls").update({ status: status.data, winner_option_id: null }).eq("id", id.data);
   }
-  if (status.data === "aberta") {
-    await db.from("mc_polls").update({ status: "encerrada" }).eq("status", "aberta").neq("id", id.data);
-  }
-
-  await db
-    .from("mc_polls")
-    .update({ status: status.data, winner_option_id: status.data === "encerrada" ? winner : null })
-    .eq("id", id.data);
   await audit("admin.poll.status", { actor: admin.id, target: id.data, meta: { status: status.data, winner } });
   back("/admin/votacoes", status.data === "encerrada" ? (winner ? "Votação encerrada com vencedor." : "Votação encerrada empatada.") : "Status atualizado.");
+}
+
+export async function updatePollWeight(formData: FormData) {
+  const admin = await requireAdmin();
+  const id = uuid.safeParse(formData.get("id"));
+  const weight = z.coerce.number().int().min(0).max(100).safeParse(formData.get("site_weight_pct"));
+  const back_to = formData.get("back") === "hub" ? "/admin/hub" : "/admin/votacoes";
+  if (!id.success || !weight.success) back(back_to, "Peso inválido (0 a 100).");
+  await createServiceClient().from("mc_polls").update({ site_weight_pct: weight.data }).eq("id", id.data);
+  await audit("admin.poll.weight", { actor: admin.id, target: id.data, meta: { weight: weight.data } });
+  back(back_to, `O site agora vale ${weight.data}% nessa decisão.`);
 }
 
 export async function deletePoll(formData: FormData) {

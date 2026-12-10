@@ -32,5 +32,6 @@ export async function voteAction(_prev: ActionState, formData: FormData): Promis
 
   revalidatePath("/");
   revalidatePath("/membros");
-  return { ok: true, message: "Voto registrado. Você pode trocar enquanto a votação estiver aberta." };
+  revalidatePath("/episodios", "layout");
+  return { ok: true, message: "Voto registrado. Ele já entrou na conta da decisão; dá para trocar enquanto a votação estiver aberta." };
 }
